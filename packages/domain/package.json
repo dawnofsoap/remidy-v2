@@ -10,9 +10,9 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "temporal-polyfill": "1.0.8"
+    "temporal-polyfill": "1.0.9"
   },
   "devDependencies": {
-    "fast-check": "4.10.2"
+    "fast-check": "4.11.0"
   }
 }
