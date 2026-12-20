@@ -42,13 +42,15 @@ const job = (run: () => Promise<void>, overrides: Partial<Job> = {}): Job =>
     ...overrides,
   });
 
-async function start(jobs: Job[]): Promise<JobRunner> {
+// Most tests start jobs only with runNow, so they turn off catching up as the app starts.
+async function start(jobs: Job[], { catchUp = false } = {}): Promise<JobRunner> {
   const runner = createJobRunner({
     connectionString: test.url,
     orm: test.database.orm,
     jobs,
     log,
     retryDelaySeconds: 1,
+    catchUpOnStart: catchUp,
   });
   await runner.start();
   running.push(runner);
@@ -158,6 +160,41 @@ describe('restarts and several copies', () => {
 
     await start([target]);
     await expect.poll(() => run.mock.calls.length, { timeout: 20_000 }).toBe(1);
+  });
+
+  it('catches up, as it starts, a job that missed its schedule while the app was off', async () => {
+    const run = vi.fn(() => Promise.resolve());
+    const target = job(run, { everyMinutes: 60 });
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60_000);
+    await test.database.orm
+      .insert(jobStatus)
+      .values({ name: target.name, lastSucceededAt: twoHoursAgo });
+
+    await start([target], { catchUp: true });
+    await expect.poll(() => run.mock.calls.length, { timeout: 20_000 }).toBe(1);
+  });
+
+  it('runs a job that has never run as it starts', async () => {
+    const run = vi.fn(() => Promise.resolve());
+    const target = job(run);
+
+    await start([target], { catchUp: true });
+    await expect.poll(() => run.mock.calls.length, { timeout: 20_000 }).toBe(1);
+  });
+
+  it('leaves a job that ran recently to its schedule as it starts', async () => {
+    const run = vi.fn(() => Promise.resolve());
+    const target = job(run, { everyMinutes: 60 });
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60_000);
+    await test.database.orm
+      .insert(jobStatus)
+      .values({ name: target.name, lastSucceededAt: tenMinutesAgo });
+
+    await start([target], { catchUp: true });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 3000);
+    });
+    expect(run).not.toHaveBeenCalled();
   });
 
   it('can start again with the same jobs', async () => {
