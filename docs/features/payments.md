@@ -29,10 +29,13 @@ its history couldn't be trusted.
 - Given payments on a due date, then it's settled once non-voided payments reach the expected amount, and shows what's
   left until then. Paying more than expected settles it, and the extra is shown.
 - Given a bill that varies, then its first payment settles the due date, whatever the amount.
-- Given an auto-pay bill with a fixed amount, when its due date arrives in the space's time zone, then a payment of the
-  expected amount is recorded as auto-pay, once only, even if the job runs twice. It can be voided if the charge failed.
-- Given an auto-pay bill that varies, when its due date arrives, then nothing is recorded, and it shows as "auto-pay,
-  amount needed" until someone enters the amount.
+- Given an auto-pay bill, when its due date arrives in the space's time zone, then a payment of the expected amount is
+  recorded as auto-pay, once only, even if the job runs twice. It can be voided if the charge failed, or if the amount
+  was different, and the right one entered.
+- Given an auto-pay bill that varies, when its due date arrives, then its usual amount is recorded, or $0 when it has
+  none, such as a card paid in full that may owe nothing, so the due date closes. A $0 payment is allowed only from
+  auto-pay. (#135)
+- Given the app was off when a due date arrived, when it starts, then auto-pay catches up. (#133)
 - Given a payment, when it's voided with a reason, then it stays in the history marked void with who and why, and no
   longer counts. Payments are never edited or deleted. A correction is a void and a new payment.
 - Given a due date that won't be charged, when it's skipped, then it isn't overdue or owed, and it can be un-skipped.
