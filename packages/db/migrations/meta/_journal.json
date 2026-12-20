@@ -78,6 +78,13 @@
       "when": 1794185672649,
       "tag": "0010_bill_merchant",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797784990534,
+      "tag": "0011_autopay_with_no_amount",
+      "breakpoints": true
     }
   ]
 }

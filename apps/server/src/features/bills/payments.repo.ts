@@ -261,7 +261,9 @@ export async function billHistory(
 }
 
 /**
- * Records auto-pay on fixed-amount bills whose due date has come, in each space's time zone. A due
+ * Records auto-pay on bills whose due date has come, in each space's time zone, at the expected
+ * amount. A bill that varies with no usual amount is recorded as $0, to be voided and entered if
+ * it was charged. A due
  * date that already has a payment, or had an auto-pay voided because the charge failed, is left
  * alone. Safe to run any number of times.
  */
@@ -286,8 +288,6 @@ export async function recordAutopay(orm: Orm): Promise<number> {
         eq(bill.autopay, true),
         isNull(bill.archivedAt),
         eq(billOccurrence.state, 'open'),
-        eq(billOccurrence.isVariable, false),
-        sql`${billOccurrence.expectedCents} > 0`,
         lte(billOccurrence.dueOn, sql`(now() at time zone ${space.timeZone})::date`),
         sql`not exists (select 1 from ${payment} where ${payment.occurrenceId} = ${billOccurrence.id}
           and (${payment.source} = 'autopay' or ${payment.voidedAt} is null))`,
@@ -322,7 +322,7 @@ export async function recordAutopay(orm: Orm): Promise<number> {
         after: {
           bill: row.billName,
           dueOn: row.dueOn,
-          amountCents: row.expectedCents,
+          amountCents: row.expectedCents ?? 0,
           source: 'autopay',
         },
       });

@@ -287,12 +287,37 @@ describe('auto-pay', () => {
     expect((await dueOf(bill.id)).state).toBe('open');
   });
 
+  const amountsFor = async (billId: string) =>
+    test.database.orm
+      .select({ amountCents: payment.amountCents })
+      .from(payment)
+      .innerJoin(billOccurrence, eq(billOccurrence.id, payment.occurrenceId))
+      .where(and(eq(billOccurrence.billId, billId), eq(payment.source, 'autopay')));
+
   it.each([
-    ['a bill that varies', { autopay: true, isVariable: true, expectedCents: null }],
-    [
-      'a bill that varies, even with a usual amount',
-      { autopay: true, isVariable: true, expectedCents: 4000 },
-    ],
+    ['its usual amount', 4000, 4000],
+    ['$0 when it has no usual amount', null, 0],
+  ])('records a bill that varies at %s, and closes the due date', async (_case, usual, paid) => {
+    const { bill } = await newDue({ autopay: true, isVariable: true, expectedCents: usual });
+    await recordAutopay(test.database.orm);
+    expect(await amountsFor(bill.id)).toEqual([{ amountCents: paid }]);
+    expect((await dueOf(bill.id)).state).toBe('settled');
+  });
+
+  it('still refuses a $0 payment that isn’t auto-pay', async () => {
+    const { due } = await newDue();
+    await expect(
+      test.database.orm.insert(payment).values({
+        occurrenceId: due.id,
+        spaceId: ids.alicePersonal,
+        paidOn: now(),
+        amountCents: 0,
+        source: 'manual',
+      }),
+    ).rejects.toThrow();
+  });
+
+  it.each([
     ['a due date still to come', { autopay: true, ...once(addDays(now(), 3)) }],
     ['a bill without auto-pay', { autopay: false }],
   ])('leaves %s alone', async (_case, overrides) => {
