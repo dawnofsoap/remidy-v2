@@ -48,6 +48,8 @@ interface JobRunnerOptions {
   jobs: Job[];
   log: { error: (details: object, message: string) => void };
   retryDelaySeconds?: number;
+  /** Runs, as the app starts, any job that missed its schedule while the app was off. */
+  catchUpOnStart?: boolean;
 }
 
 export interface JobRunner {
@@ -84,6 +86,20 @@ function recordFailure(orm: Orm, name: string) {
 }
 
 /**
+ * Jobs that have never succeeded, or not within their schedule, such as auto-pay after the app was
+ * off for a few days. Every job is safe to run again, so catching one up never does work twice.
+ */
+async function missedJobs(orm: Orm, jobs: Job[], now = new Date()): Promise<Job[]> {
+  const rows = await orm.select().from(jobStatus);
+  return jobs.filter((job) => {
+    const lastSucceededAt = rows.find((row) => row.name === job.name)?.lastSucceededAt;
+    return (
+      !lastSucceededAt || now.getTime() - lastSucceededAt.getTime() > job.everyMinutes * 60_000
+    );
+  });
+}
+
+/**
  * Runs jobs from a queue kept in Postgres, so they survive restarts, and any number of copies of
  * the app can run together without doing the same work twice.
  */
@@ -93,6 +109,7 @@ export function createJobRunner({
   jobs,
   log,
   retryDelaySeconds = RETRY_DELAY_SECONDS,
+  catchUpOnStart = true,
 }: JobRunnerOptions): JobRunner {
   const boss = new PgBoss({ connectionString });
   boss.on('error', (error) => {
@@ -134,6 +151,10 @@ export function createJobRunner({
             await attempt(job, claimed?.retryCount ?? 0);
           },
         );
+      }
+      if (catchUpOnStart) {
+        // The queue keeps one waiting at most, so a copy that started too doesn't double it.
+        for (const job of await missedJobs(orm, jobs)) await boss.send(job.name);
       }
     },
 
