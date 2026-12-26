@@ -58,8 +58,8 @@ test('a person can sign in and use the app, and the browser refuses nothing', as
   await page.getByLabel('Password', { exact: true }).fill(printedPassword());
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await page.getByLabel('Temporary password').fill(printedPassword());
-  await page.getByLabel('New password').fill(CHOSEN_PASSWORD);
+  await page.getByLabel('New password', { exact: true }).fill(CHOSEN_PASSWORD);
+  await page.getByLabel('Confirm new password').fill(CHOSEN_PASSWORD);
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible();
 

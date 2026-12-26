@@ -118,8 +118,8 @@ test('a backup saves a private file', async ({ page }) => {
     compose('exec -T server node apps/server/src/core/auth/reset-admin-password.ts'),
   );
   await signIn(page, temporary ?? '');
-  await page.getByLabel('Temporary password').fill(temporary ?? '');
-  await page.getByLabel('New password').fill(SAVED_PASSWORD);
+  await page.getByLabel('New password', { exact: true }).fill(SAVED_PASSWORD);
+  await page.getByLabel('Confirm new password').fill(SAVED_PASSWORD);
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible();
   await setTimeZone(page, 'Asia/Tokyo');
