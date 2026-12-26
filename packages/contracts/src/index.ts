@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+export * from './accounts.ts';
 export * from './bills.ts';
 export * from './categories.ts';
 export * from './imports.ts';

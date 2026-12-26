@@ -85,6 +85,13 @@
       "when": 1797784990534,
       "tag": "0011_autopay_with_no_amount",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798312141846,
+      "tag": "0012_payment_accounts",
+      "breakpoints": true
     }
   ]
 }
