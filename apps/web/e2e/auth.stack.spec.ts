@@ -27,9 +27,11 @@ async function signInWith(page: Page, password: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
-async function replacePassword(page: Page, temporary: string, chosen: string) {
-  await page.getByLabel('Temporary password').fill(temporary);
-  await page.getByLabel('New password').fill(chosen);
+/** Right after signing in with it, so the temporary password isn't asked for again. */
+async function replacePassword(page: Page, chosen: string) {
+  await expect(page.getByLabel('Temporary password')).toHaveCount(0);
+  await page.getByLabel('New password', { exact: true }).fill(chosen);
+  await page.getByLabel('Confirm new password').fill(chosen);
   await page.getByRole('button', { name: 'Save password' }).click();
 }
 
@@ -69,7 +71,7 @@ test('the first start prints the admin password, which must then be replaced', a
   const refused = await page.request.get('/api/v1/spaces');
   expect([403, 404]).toContain(refused.status());
 
-  await replacePassword(page, printed, CHOSEN_PASSWORD);
+  await replacePassword(page, CHOSEN_PASSWORD);
   await expect(appHeading(page, 'Home')).toBeVisible();
 });
 
@@ -494,7 +496,7 @@ test('a lost admin password can always be replaced from the server', async ({ pa
 
   await signInWith(page, fresh);
   await expect(appHeading(page, 'Choose a password')).toBeVisible();
-  await replacePassword(page, fresh, CHOSEN_PASSWORD);
+  await replacePassword(page, CHOSEN_PASSWORD);
   await expect(appHeading(page, 'Home')).toBeVisible();
 });
 
