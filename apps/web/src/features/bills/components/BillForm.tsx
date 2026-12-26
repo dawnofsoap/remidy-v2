@@ -138,7 +138,13 @@ export function BillForm({ bill, onClose, onChanged }: BillFormProps) {
           <WhatStep {...stepProps} {...(bill ? { wasShared: bill.shared } : {})} />
         ) : null}
         {step === 1 ? <WhenStep {...stepProps} /> : null}
-        {step === 2 ? <DetailsStep {...stepProps} categories={categories.data ?? []} /> : null}
+        {step === 2 ? (
+          <DetailsStep
+            {...stepProps}
+            categories={categories.data ?? []}
+            accountSpaceId={draft.owner === 'personal' ? (personal?.id ?? null) : null}
+          />
+        ) : null}
         {failure ? (
           <p role="alert" className="text-danger">
             {failure}

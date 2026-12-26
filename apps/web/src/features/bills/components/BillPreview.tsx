@@ -3,6 +3,7 @@ import { describeSchedule, formatDate, type CalendarDate, type Schedule } from '
 import type { ReactNode } from 'react';
 import { useHousehold } from '../../../core/space.tsx';
 import { Button, cn, LogoTile, Modal } from '../../../ui/index.ts';
+import { accountLabel, useAccounts } from '../../accounts/index.ts';
 import { logoUrl, type Bill } from '../api.ts';
 import { BillActions } from './BillActions.tsx';
 import { BillHistory } from './BillHistory.tsx';
@@ -75,6 +76,7 @@ export function BillPreview({
   onClose,
 }: BillPreviewProps) {
   const household = useHousehold();
+  const account = useAccounts().data?.find((item) => item.id === bill.defaultAccountId);
   return (
     <Modal
       open
@@ -106,6 +108,7 @@ export function BillPreview({
         <Fact label="Next due">{nextDue(bill)}</Fact>
         <Fact label="Category">{bill.categoryName ?? 'None'}</Fact>
         <Fact label="Paid automatically">{bill.autopay ? 'Yes, auto-pay' : 'No'}</Fact>
+        {account ? <Fact label="Usually paid from">{accountLabel(account)}</Fact> : null}
         {bill.url ? (
           <Fact label="Website">
             <a

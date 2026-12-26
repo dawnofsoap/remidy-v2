@@ -34,7 +34,9 @@ const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?
   });
 const base = (id = spaceId) => `/api/v1/spaces/${id}/accounts`;
 const list = async () => (await call('GET', '/api/v1/accounts')).json<AccountResponse[]>();
-const create = (fields: object, id = spaceId) => call('POST', base(id), fields);
+/** Every account needs a type, so these use Checking unless a test says otherwise. */
+const create = (fields: object, id = spaceId) =>
+  call('POST', base(id), { kind: 'checking', ...fields });
 const created = async (fields: object) => (await create(fields)).json<AccountResponse>();
 const update = (accountId: string, changes: object) =>
   call('PATCH', `${base()}/${accountId}`, changes);
@@ -116,10 +118,10 @@ describe('adding an account', () => {
     ]);
   });
 
-  it('needs only a name', async () => {
-    expect(await created({ name: 'Cash' })).toMatchObject({
+  it('needs only a name and a type', async () => {
+    expect(await created({ name: 'Cash', kind: 'cash' })).toMatchObject({
       name: 'Cash',
-      kind: null,
+      kind: 'cash',
       institution: null,
       lastFour: null,
     });
@@ -130,6 +132,8 @@ describe('adding an account', () => {
     ['a full card number', { name: 'Card', lastFour: '4111111111111111' }, 'body.lastFour'],
     ['letters for the last four', { name: 'Card', lastFour: '12ab' }, 'body.lastFour'],
     ['a type not on the list', { name: 'Card', kind: 'crypto' }, 'body.kind'],
+    ['no type', { name: 'Card', kind: undefined }, 'body.kind'],
+    ['taking the type away', { name: 'Card', kind: null }, 'body.kind'],
   ])('refuses %s, saying which field', async (_case, fields, path) => {
     const response = await create(fields);
     expect(response.statusCode).toBe(422);

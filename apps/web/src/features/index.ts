@@ -1,4 +1,5 @@
 import type { WebFeature } from '../core/feature.ts';
+import { accounts } from './accounts/index.ts';
 import { admin } from './admin/index.tsx';
 import { bills } from './bills/index.ts';
 import { categories } from './categories/index.ts';
@@ -16,4 +17,5 @@ export const features: WebFeature[] = [
   admin,
   categories,
   imports,
+  accounts,
 ];

@@ -7,8 +7,9 @@
 People want to see which account pays each bill.
 
 ## In scope
-- Payment accounts: a name, a type (checking, savings, credit card, cash, other), the institution and the last four
-  digits, all optional except the name
+- Payment accounts: a name and a type (checking, savings, credit card, cash, other), and optionally the institution
+  and the last four digits. As in v1, the name is made from the other details, such as "Chase credit card (4242)",
+  until the person types their own
 - A default account on each bill, and the account on each payment, defaulting to the bill's
 - Bringing in v1's accounts from the same export used in milestone 5, and linking them to the bills already imported
 
@@ -48,6 +49,8 @@ restricted. `payment_account.space_id` is the owner's personal space, and Sharin
 - **Accounts** in Settings: your own and those shared with your household, each with its owner, and a list with Add
   and one form per account. The form has the Household toggle, and for a household manager an owner choice.
 - **The bill wizard** gains a default account on its Details step, and the payment sheet an account choice.
+- **The bill view** shows the bill's default account.
+- Each account in the list has an icon for its type, and its last four digits show as "•••• 4242".
 
 ## Depends on
 Bills, payments, the v1 import, and the activity log.

@@ -61,7 +61,7 @@ export function BillViewer({ billId, due = null, onClose }: BillViewerProps) {
     return <BillForm bill={bill} onClose={back} onChanged={refresh} />;
   }
   if (mode === 'pay' && due) {
-    return <PaySheet entry={due} onClose={back} onChanged={refresh} />;
+    return <PaySheet entry={due} bill={bill} onClose={back} onChanged={refresh} />;
   }
   return (
     <BillPreview

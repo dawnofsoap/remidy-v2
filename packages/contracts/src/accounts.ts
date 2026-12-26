@@ -36,6 +36,7 @@ export const accountResponse = z.object({
   /** The owner's personal space. */
   spaceId: z.string(),
   name: z.string(),
+  /** Every account added in v2 has one. Null only for any saved before a type was needed. */
   kind: accountKind.nullable(),
   institution: z.string().nullable(),
   lastFour: z.string().nullable(),
@@ -50,7 +51,7 @@ export const accountParams = z.object({
 
 export const createAccountRequest = z.object({
   name: accountName,
-  kind: accountKind.nullable().default(null),
+  kind: accountKind,
   institution: optionalText(INSTITUTION_MAX).default(null),
   lastFour: lastFour.default(null),
 });
@@ -58,7 +59,7 @@ export type CreateAccountRequest = z.input<typeof createAccountRequest>;
 
 export const updateAccountRequest = z.object({
   name: accountName.optional(),
-  kind: accountKind.nullable().optional(),
+  kind: accountKind.optional(),
   institution: optionalText(INSTITUTION_MAX).optional(),
   lastFour: lastFour.optional(),
   archived: z.boolean().optional(),

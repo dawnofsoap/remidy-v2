@@ -10,11 +10,14 @@ import {
   MoneyField,
   TextField,
 } from '../../../ui/index.ts';
-import { recordPayment, setSkipped } from '../api.ts';
+import { AccountField, usableOf, useAccounts } from '../../accounts/index.ts';
+import { recordPayment, setSkipped, type Bill } from '../api.ts';
 import { remaining, type DueEntry } from './dueStatus.ts';
 
 interface PaySheetProps {
   entry: DueEntry;
+  /** The bill it's for, whose default account the payment starts from. */
+  bill: Pick<Bill, 'shared' | 'defaultAccountId'>;
   onClose: () => void;
   onChanged: (message: string) => Promise<void>;
 }
@@ -22,12 +25,16 @@ interface PaySheetProps {
 const browserToday = () => today(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 /** Records a payment toward one due date, or skips it when it won't be charged. */
-export function PaySheet({ entry, onClose, onChanged }: PaySheetProps) {
+export function PaySheet({ entry, bill, onClose, onChanged }: PaySheetProps) {
   const owed = remaining(entry);
   const [cents, setCents] = useState<Cents | null>(owed && owed > 0 ? (owed as Cents) : null);
   const [paidOn, setPaidOn] = useState<CalendarDate | null>(browserToday());
   const [confirmation, setConfirmation] = useState('');
   const [notes, setNotes] = useState('');
+  // Starts as the bill's default account, until the person chooses another or none.
+  const [chosenAccount, setChosenAccount] = useState<string | null>(null);
+  const accounts = useAccounts();
+  const accountId = chosenAccount ?? usableOf(accounts.data ?? [], bill.defaultAccountId);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -66,6 +73,7 @@ export function PaySheet({ entry, onClose, onChanged }: PaySheetProps) {
           amountCents: cents,
           confirmation: confirmation.trim() || null,
           notes: notes.trim() || null,
+          ...(chosenAccount === null ? {} : { accountId: chosenAccount || null }),
         }),
       `Recorded ${formatMoney(cents)} for ${entry.name}.`,
     );
@@ -121,6 +129,16 @@ export function PaySheet({ entry, onClose, onChanged }: PaySheetProps) {
             onDateChange={setPaidOn}
             {...err('paidOn')}
           />
+          {/* An account is its owner's, so only a personal bill is paid from one. */}
+          {bill.shared ? null : (
+            <AccountField
+              label="Paid from (optional)"
+              spaceId={entry.spaceId}
+              value={accountId}
+              onChange={setChosenAccount}
+              {...err('accountId')}
+            />
+          )}
           <TextField
             label="Confirmation number (optional)"
             value={confirmation}

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { RequestFailure } from '../../../core/session.ts';
 import { Button, ErrorState, LoadingState, TextField } from '../../../ui/index.ts';
+import { accountLabel, useAccounts } from '../../accounts/index.ts';
 import { fetchHistory, HISTORY_KEY, voidPayment, type Bill } from '../api.ts';
 import { useRefresh } from '../useRefresh.ts';
 import { PaySheet } from './PaySheet.tsx';
@@ -39,6 +40,8 @@ function PaymentLine({ spaceId, payment }: { spaceId: string; payment: PaymentRe
       : payment.paidByName
         ? `by ${payment.paidByName}`
         : '';
+  const accounts = useAccounts().data ?? [];
+  const account = accounts.find((item) => item.id === payment.accountId);
   return (
     <li className="flex flex-col gap-2 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -47,6 +50,7 @@ function PaymentLine({ spaceId, payment }: { spaceId: string; payment: PaymentRe
             {formatMoney(payment.amountCents as Cents)}
           </span>{' '}
           on {formatDate(payment.paidOn as CalendarDate)} {who}
+          {account ? ` · from ${accountLabel(account)}` : ''}
           {payment.confirmation ? ` · #${payment.confirmation}` : ''}
         </span>
         {!payment.voided && !voiding ? (
@@ -180,6 +184,7 @@ export function BillHistory({ bill }: { bill: Bill }) {
       ) : null}
       {paying ? (
         <PaySheet
+          bill={bill}
           entry={{
             id: paying.id,
             spaceId: bill.spaceId,

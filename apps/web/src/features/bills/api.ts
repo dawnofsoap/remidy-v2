@@ -24,6 +24,7 @@ export interface BillInput {
   url: string | null;
   notes: string | null;
   logoId: string | null;
+  defaultAccountId: string | null;
 }
 
 export { logoUrl } from '../logos/index.ts';
@@ -76,6 +77,8 @@ export interface PaymentInput {
   amountCents: number;
   confirmation: string | null;
   notes: string | null;
+  /** Left out, the bill's default account is used. Null records none. */
+  accountId?: string | null;
 }
 
 export const recordPayment = (spaceId: string, occurrenceId: string, input: PaymentInput) =>

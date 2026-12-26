@@ -2,6 +2,7 @@ import { BILL_MERCHANT_MAX, BILL_NAME_MAX, BILL_NOTES_MAX } from '@remidy/contra
 import { formatMoney, type RepeatUnit } from '@remidy/domain';
 import { useHousehold } from '../../../core/space.tsx';
 import { DateField, MoneyField, RadioField, SelectField, TextField } from '../../../ui/index.ts';
+import { AccountField } from '../../accounts/index.ts';
 import type { Category } from '../../categories/index.ts';
 import { LogoField } from '../../logos/index.ts';
 import { REPEATS, type Repeat } from '../repeats.ts';
@@ -171,7 +172,12 @@ export function DetailsStep({
   errors,
   isNew,
   categories,
-}: StepProps & { categories: Category[] }) {
+  accountSpaceId,
+}: StepProps & {
+  categories: Category[];
+  /** Whose accounts the bill can be paid from, or null when it has no account to choose. */
+  accountSpaceId: string | null;
+}) {
   const schedule = scheduleOfDraft(draft);
   const category = categories.find((item) => item.id === draft.categoryId);
   return (
@@ -242,6 +248,18 @@ export function DetailsStep({
           change({ autopay });
         }}
       />
+      {accountSpaceId ? (
+        <AccountField
+          label="Usually paid from (optional)"
+          hint="Payments start from this account."
+          spaceId={accountSpaceId}
+          value={draft.defaultAccountId}
+          onChange={(defaultAccountId) => {
+            change({ defaultAccountId });
+          }}
+          {...errorOf(errors, 'defaultAccountId')}
+        />
+      ) : null}
       <TextField
         label="Notes (optional)"
         maxLength={BILL_NOTES_MAX}
