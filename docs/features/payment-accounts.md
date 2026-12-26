@@ -23,6 +23,8 @@ People want to see which account pays each bill.
 - Given someone in a household (with Sharing), when they add or edit an account, then a Household toggle shares it
   with the household, off by default. While it's on, members see it and can choose it on bills and payments.
   Turned off, the household no longer sees it. Its owner, and the household's managers and owners, can flip it.
+- Given a bill or payment shared with the household whose account isn't shared (with Sharing), then other members
+  see the account's name, but never its last four digits. They can't choose it for anything else.
 - Given a household manager or owner (with Sharing), then they can add an account for any member, and give a
   shared one to another member, as with bills. One they give to someone else is shared, so they keep sight of it.
 - Given an account that payments used, then it can't be deleted, only archived.
