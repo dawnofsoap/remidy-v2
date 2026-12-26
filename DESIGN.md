@@ -337,4 +337,4 @@ payments use `source = 'v1_archive'`, have no occurrence, and appear only on a d
 |---|---|---|
 | 1 | Is this always self-hosted, or a possible public service later? | Self-hosted, with spaces ready for more |
 | 2 | ~~How a personal bill uses its household's category~~ | Decided in [the Bills spec](docs/features/bills.md): it points at the household's category, and leaving copies it into your own list |
-| 3 | What other members see when a shared bill's payment account isn't shared | Decide in the Sharing spec; until then, they see that it has an account, but not which |
+| 3 | ~~What other members see when a shared bill's payment account isn't shared~~ | Decided in [the Payment accounts spec](docs/features/payment-accounts.md): its name and last four digits |
