@@ -57,6 +57,7 @@ export const bill = (id: string, name: string, expectedCents: number | null) => 
   url: null,
   notes: null,
   logoId: logoOf(name),
+  defaultAccountId: null,
   archived: false,
 });
 

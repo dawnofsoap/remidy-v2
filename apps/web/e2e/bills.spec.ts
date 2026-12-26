@@ -25,6 +25,7 @@ const internet = {
   url: null,
   notes: null,
   logoId: null,
+  defaultAccountId: null,
   archived: false,
 };
 
