@@ -35,8 +35,8 @@ People want to see which account pays each bill.
   Bills already given an account in v2 keep it.
 
 ## Data
-Table `account`, as in `DESIGN.md` section 6, with a `default_account_id` on `bill` and `account_id` on `payment`, both
-restricted. `account.space_id` is the owner's personal space, and Sharing adds `account.household_id`, as on bills.
+Table `payment_account`, since Better Auth already uses `account`, with a `default_account_id` on `bill` and `account_id` on `payment`, both
+restricted. `payment_account.space_id` is the owner's personal space, and Sharing adds `payment_account.household_id`, as on bills.
 
 ## API
 - `GET /api/v1/accounts`, every account the caller can see, like bills

@@ -170,6 +170,44 @@ export const category = pgTable(
   ],
 );
 
+export const PAYMENT_ACCOUNT_KINDS = [
+  'checking',
+  'savings',
+  'credit_card',
+  'cash',
+  'other',
+] as const;
+
+/**
+ * An account that pays bills. It belongs to a person, so it lives in their personal space. Only
+ * the last four digits are ever kept, never a full number.
+ */
+export const paymentAccount = pgTable(
+  'payment_account',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    kind: text('kind', { enum: PAYMENT_ACCOUNT_KINDS }),
+    institution: text('institution'),
+    lastFour: text('last_four'),
+    /** Set when archived: hidden from choices, but kept for the bills and payments that used it. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  // One name per space, whatever its case.
+  (table) => [
+    uniqueIndex('payment_account_space_id_name_unique').on(
+      table.spaceId,
+      sql`lower(${table.name})`,
+    ),
+  ],
+);
+
 /** How a bill repeats. Mirrors `Schedule` in @remidy/domain, which works out its due dates. */
 export type BillSchedule =
   | { kind: 'once'; firstDue: string }
