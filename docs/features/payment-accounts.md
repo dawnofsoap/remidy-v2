@@ -18,27 +18,33 @@ People want to see which account pays each bill.
 - Bank connections and balances
 
 ## Behavior
-- Given an account, then it belongs to a space like a bill: personal accounts are only seen by their owner, and a
-  household's are seen by its members.
-- Given someone in a household, when they add an account, then it's in the household's space unless they choose
-  personal. Otherwise it's personal.
+- Given an account, then it belongs to a person, like a bill: it lives in its owner's personal space and shows its
+  owner, "You" or the owner's name. Nobody else sees it unless it's shared.
+- Given someone in a household (with Sharing), when they add or edit an account, then a Household toggle shares it
+  with the household, off by default. While it's on, members see it and can choose it on bills and payments.
+  Turned off, the household no longer sees it. Its owner, and the household's managers and owners, can flip it.
+- Given a household manager or owner (with Sharing), then they can add an account for any member, and give a
+  shared one to another member, as with bills. One they give to someone else is shared, so they keep sight of it.
 - Given an account that payments used, then it can't be deleted, only archived.
 - Given a payment, when it's recorded, then the account defaults to the bill's, and can be changed or left empty.
 - Given v1's export, when its accounts are brought in, then each matches an existing account by name or is created,
-  and each v2 bill named like a v1 bill with that account gets it as its default, after a review like milestone 5's.
+  as the importing person's, and each v2 bill named like a v1 bill with that account gets it as its default, after a
+  review like milestone 5's.
   Bills already given an account in v2 keep it.
 
 ## Data
 Table `account`, as in `DESIGN.md` section 6, with a `default_account_id` on `bill` and `account_id` on `payment`, both
-restricted.
+restricted. `account.space_id` is the owner's personal space, and Sharing adds `account.household_id`, as on bills.
 
 ## API
-- `GET`, `POST /api/v1/spaces/:spaceId/accounts`, and `PATCH`, `DELETE /api/v1/spaces/:spaceId/accounts/:accountId`,
-  for a manager to change, and any member to read
+- `GET /api/v1/accounts`, every account the caller can see, like bills
+- `POST /api/v1/spaces/:spaceId/accounts`, and `PATCH`, `DELETE /api/v1/spaces/:spaceId/accounts/:accountId`,
+  through the account's space, for a manager of it. With Sharing, a household's managers and owners can also change
+  its shared accounts, add accounts for any member, and give shared ones to another member
 
 ## Screens
-- **Accounts**, in Household, or in Settings for someone without a household, like categories. A list with Add, and
-  one form per account.
+- **Accounts** in Settings: your own and those shared with your household, each with its owner, and a list with Add
+  and one form per account. The form has the Household toggle, and for a household manager an owner choice.
 - **The bill wizard** gains a default account on its Details step, and the payment sheet an account choice.
 
 ## Depends on
@@ -46,5 +52,6 @@ Bills, payments, the v1 import, and the activity log.
 
 ## Done when
 - [ ] Every rule under Behavior has a test
-- [ ] Wrong-space and wrong-role requests are rejected, with tests
+- [ ] Wrong-space and wrong-role requests are rejected, with tests, including another member's account that isn't
+      shared
 - [ ] Sample data includes accounts

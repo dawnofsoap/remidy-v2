@@ -23,8 +23,8 @@ Update this when a milestone changes state.
 | **4** | Payments: **Alpha 1** | Mark paid, voiding, history, partial payments, auto-pay recording, calendar view, the image published on tags, a generated changelog | History invariance test passes; **you run your real bills on it for a full billing month** with no status errors | 1 month |
 | **4.5** | [Logos and the calendar](features/logos.md) | Bill logos from Logo.dev or the bill's website, the Calendar page with logos and status, a small calendar on Home | Your bills show the right logos, and you can change any that are wrong | Runs during milestone 4's month |
 | **5** | [Importing bills from v1](features/v1-import.md) | Importing bills and categories from v1's export, with a review first | Your v1 bills import correctly, ready to review; then the real-bills month of milestones 3 and 4 starts | 1 week |
-| **5.5** | [Payment accounts](features/payment-accounts.md) | Payment accounts, household first, and v1's accounts linked to imported bills | Your v1 accounts are on the right bills | Runs during the real-bills month |
-| **6** | Sharing | Shared spaces, invites, roles, the Household toggle on bills, and every bill showing its owner | Two-person household tested for real; bills that aren't shared stay private | 2 weeks |
+| **5.5** | [Payment accounts](features/payment-accounts.md) | Payment accounts, each owned by a person, and v1's accounts linked to imported bills | Your v1 accounts are on the right bills | Runs during the real-bills month |
+| **6** | Sharing | Shared spaces, invites, roles, the Household toggle on bills and payment accounts, managers setting them up for members, and each showing its owner | Two-person household tested for real; bills that aren't shared stay private | 2 weeks |
 | **7** | Reminders | Notifications, push, PWA install | Reminders arrive on the correct local day across time zones | 2 weeks |
 | **8** | Account security | TOTP, backup codes, session management | Lost-device recovery path tested | 1 week |
 | **9** | Insights | Overview page, income, then the statistics you actually use | Totals match the data in tests | 2 weeks |
