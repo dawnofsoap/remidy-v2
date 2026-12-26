@@ -36,9 +36,34 @@ export const KIND_LABELS: Record<AccountKind, string> = {
   other: 'Other',
 };
 
-/** How an account is named in a choice or a payment: its name, and its last four digits. */
+/** The last four digits as they're shown, after dots standing for the rest. */
+export const maskedLastFour = (lastFour: string) => `•••• ${lastFour}`;
+
+/**
+ * How an account is named in a choice or a payment: its name, and its last four digits unless the
+ * name already has them.
+ */
 export const accountLabel = (account: Pick<Account, 'name' | 'lastFour'>) =>
-  account.lastFour ? `${account.name} (ending ${account.lastFour})` : account.name;
+  account.lastFour && !account.name.includes(account.lastFour)
+    ? `${account.name} (${maskedLastFour(account.lastFour)})`
+    : account.name;
+
+/** A name made from what's known, such as “Chase credit card (4242)”, until the person names it. */
+export function suggestedName(fields: {
+  kind: AccountKind | '';
+  institution: string;
+  lastFour: string;
+}): string {
+  if (fields.kind === 'cash') return 'Cash';
+  const institution = fields.institution.trim();
+  const kind = fields.kind ? KIND_LABELS[fields.kind] : '';
+  const parts = [
+    institution,
+    institution ? kind.toLowerCase() : kind,
+    /^\d{4}$/.test(fields.lastFour.trim()) ? `(${fields.lastFour.trim()})` : '',
+  ];
+  return parts.filter(Boolean).join(' ');
+}
 
 /**
  * Every account the person can see. With the feature off the list is empty, rather than retried,

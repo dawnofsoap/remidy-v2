@@ -2,8 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { usePersonalSpace } from '../../../core/space.tsx';
 import { Button, EmptyState, ErrorState, List, ListRow, LoadingState } from '../../../ui/index.ts';
-import { ACCOUNTS_KEY, KIND_LABELS, useAccounts, type Account } from '../api.ts';
+import { ACCOUNTS_KEY, KIND_LABELS, maskedLastFour, useAccounts, type Account } from '../api.ts';
 import { AccountModal } from './AccountModal.tsx';
+import { KindIcon } from './KindIcon.tsx';
 
 /** What the modal is showing: a new account, one being edited, or nothing. */
 type Editing = { account: Account | null } | null;
@@ -98,9 +99,16 @@ function AccountRow({ account, onClick }: { account: Account; onClick: () => voi
   const subtitle = [
     account.kind ? KIND_LABELS[account.kind] : null,
     account.institution,
-    account.lastFour ? `Ending ${account.lastFour}` : null,
+    account.lastFour ? maskedLastFour(account.lastFour) : null,
   ]
     .filter(Boolean)
     .join(' · ');
-  return <ListRow title={account.name} subtitle={subtitle} onClick={onClick} />;
+  return (
+    <ListRow
+      title={account.name}
+      subtitle={subtitle}
+      start={<KindIcon kind={account.kind} />}
+      onClick={onClick}
+    />
+  );
 }

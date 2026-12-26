@@ -42,9 +42,15 @@ test('accounts are added in Settings, keeping only the last four digits', async 
 
   await page.getByRole('button', { name: 'Add account' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add account' });
-  await dialog.getByLabel('Name').fill('Visa');
-  await dialog.getByLabel('Type (optional)').selectOption({ label: 'Credit card' });
+
+  // A type is needed.
+  await dialog.getByRole('button', { name: 'Add' }).click();
+  await expect(dialog.getByText('Choose a type.')).toBeVisible();
+
+  // The name is made from the details as they're entered.
+  await dialog.getByLabel('Type').selectOption({ label: 'Credit card' });
   await dialog.getByLabel('Bank or card issuer (optional)').fill('Chase');
+  await expect(dialog.getByLabel('Name')).toHaveValue('Chase credit card');
 
   // A full number is refused before anything is sent.
   await dialog.getByLabel('Last four digits (optional)').fill('42x');
@@ -53,15 +59,20 @@ test('accounts are added in Settings, keeping only the last four digits', async 
   expect(added).toEqual([]);
 
   await dialog.getByLabel('Last four digits (optional)').fill('4242');
+  await expect(dialog.getByLabel('Name')).toHaveValue('Chase credit card (4242)');
+  // Once the person names it, the details no longer change the name.
+  await dialog.getByLabel('Name').fill('Visa');
+  await dialog.getByLabel('Bank or card issuer (optional)').fill('Chase Bank');
+  await expect(dialog.getByLabel('Name')).toHaveValue('Visa');
   await expectNoViolations(page);
   await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(dialog).toBeHidden();
   expect(added).toEqual([
-    { name: 'Visa', kind: 'credit_card', institution: 'Chase', lastFour: '4242' },
+    { name: 'Visa', kind: 'credit_card', institution: 'Chase Bank', lastFour: '4242' },
   ]);
   const list = page.getByRole('list', { name: 'Accounts' });
   await expect(list).toContainText('Visa');
-  await expect(list).toContainText('Credit card · Chase · Ending 4242');
+  await expect(list).toContainText('Credit card · Chase Bank · •••• 4242');
   await saveScreenshot(page, 'accounts');
 });
 
@@ -112,7 +123,7 @@ test('a payment starts from the bill’s usual account, and another or none can 
   const dialog = page.getByRole('dialog', { name: 'Pay Water' });
   const paidFrom = dialog.getByLabel('Paid from (optional)');
   await expect(paidFrom).toHaveValue('a1');
-  await expect(paidFrom.locator('option')).toHaveText(['None', 'Visa (ending 4242)', 'Checking']);
+  await expect(paidFrom.locator('option')).toHaveText(['None', 'Visa (•••• 4242)', 'Checking']);
   await expectNoViolations(page);
   await saveScreenshot(page, 'pay-from-account');
 
@@ -128,12 +139,13 @@ test('a bill’s usual account is chosen in its details, from the person’s own
   await withBills(page);
   await withAccounts(page, [visa, { ...checking, archived: true }]);
   await page.route('**/api/v1/spaces/*/categories', (route) => route.fulfill({ json: [] }));
-  const water = bill('b3', 'Water', 4_500);
+  let water: object = bill('b3', 'Water', 4_500);
   await page.route('**/api/v1/bills', (route) => route.fulfill({ json: [water] }));
   const saved: unknown[] = [];
   await page.route('**/api/v1/spaces/sp1/bills/b3', (route) => {
     saved.push(route.request().postDataJSON());
-    return route.fulfill({ json: { ...water, defaultAccountId: 'a1' } });
+    water = { ...water, defaultAccountId: 'a1' };
+    return route.fulfill({ json: water });
   });
 
   await page.goto('/bills');
@@ -146,10 +158,14 @@ test('a bill’s usual account is chosen in its details, from the person’s own
   await dialog.getByRole('button', { name: /Details/ }).click();
   const usual = dialog.getByLabel('Usually paid from (optional)');
   // An archived account isn't offered.
-  await expect(usual.locator('option')).toHaveText(['None', 'Visa (ending 4242)']);
-  await usual.selectOption({ label: 'Visa (ending 4242)' });
+  await expect(usual.locator('option')).toHaveText(['None', 'Visa (•••• 4242)']);
+  await usual.selectOption({ label: 'Visa (•••• 4242)' });
   await expectNoViolations(page);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   expect(saved).toEqual([expect.objectContaining({ defaultAccountId: 'a1' })]);
+  // The bill shows it, once saved.
+  await expect(page.getByRole('dialog', { name: 'Water', exact: true })).toContainText(
+    'Usually paid fromVisa (•••• 4242)',
+  );
 });

@@ -12,4 +12,5 @@ export const accounts = defineFeature({
 
 // For Bills: a bill's default account, and the account on a payment.
 export { AccountField } from './components/AccountField.tsx';
+export { KindIcon } from './components/KindIcon.tsx';
 export { accountLabel, usableOf, useAccounts, type Account } from './api.ts';

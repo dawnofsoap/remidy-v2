@@ -2,7 +2,14 @@ import { ACCOUNT_NAME_MAX, INSTITUTION_MAX, type AccountKind } from '@remidy/con
 import { useState, type SyntheticEvent } from 'react';
 import { RequestFailure } from '../../../core/session.ts';
 import { Button, Modal, ModalActions, SelectField, TextField, toast } from '../../../ui/index.ts';
-import { createAccount, deleteAccount, KIND_LABELS, updateAccount, type Account } from '../api.ts';
+import {
+  createAccount,
+  deleteAccount,
+  KIND_LABELS,
+  suggestedName,
+  updateAccount,
+  type Account,
+} from '../api.ts';
 
 interface AccountModalProps {
   spaceId: string;
@@ -28,6 +35,23 @@ export function AccountModal({ spaceId, account, onClose, onChanged }: AccountMo
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // A new account's name is made from its details until the person types their own.
+  const [nameTyped, setNameTyped] = useState(account !== null);
+
+  /** Changes a detail, and the name made from them while the person hasn't named it. */
+  function changeDetail(field: 'kind' | 'institution' | 'lastFour', value: string) {
+    const next = { kind, institution, lastFour, [field]: value } as Parameters<
+      typeof suggestedName
+    >[0];
+    setKind(next.kind);
+    setInstitution(next.institution);
+    setLastFour(next.lastFour);
+    clear(field);
+    if (!nameTyped) {
+      setName(suggestedName(next));
+      clear('name');
+    }
+  }
 
   const errorOf = (field: Field) => (fieldErrors[field] ? { error: fieldErrors[field] } : {});
   const clear = (field: Field) => {
@@ -57,15 +81,16 @@ export function AccountModal({ spaceId, account, onClose, onChanged }: AccountMo
     event.preventDefault();
     const trimmed = name.trim();
     const problems: Partial<Record<Field, string>> = {};
+    if (!kind) problems.kind = 'Choose a type.';
     if (!trimmed) problems.name = 'Enter a name.';
     if (!/^(\d{4})?$/.test(lastFour.trim())) problems.lastFour = 'Enter only the last four digits.';
-    if (Object.keys(problems).length > 0) {
+    if (Object.keys(problems).length > 0 || !kind) {
       setFieldErrors(problems);
       return;
     }
     const fields = {
       name: trimmed,
-      kind: kind || null,
+      kind,
       institution: institution.trim() || null,
       lastFour: lastFour.trim() || null,
     };
@@ -106,28 +131,17 @@ export function AccountModal({ spaceId, account, onClose, onChanged }: AccountMo
       hideDescription
     >
       <form onSubmit={save} className="flex flex-col gap-4" noValidate>
-        <TextField
-          label="Name"
-          hint="Such as Joint checking or Travel card."
-          value={name}
-          maxLength={ACCOUNT_NAME_MAX}
-          autoComplete="off"
-          onChange={(event) => {
-            setName(event.target.value);
-            clear('name');
-          }}
-          {...errorOf('name')}
-        />
         <SelectField
-          label="Type (optional)"
+          label="Type"
           value={kind}
           onChange={(event) => {
-            setKind(event.target.value as AccountKind | '');
-            clear('kind');
+            changeDetail('kind', event.target.value);
           }}
           {...errorOf('kind')}
         >
-          <option value="">Not set</option>
+          <option value="" disabled>
+            Choose a type
+          </option>
           {Object.entries(KIND_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -140,8 +154,7 @@ export function AccountModal({ spaceId, account, onClose, onChanged }: AccountMo
           maxLength={INSTITUTION_MAX}
           autoComplete="off"
           onChange={(event) => {
-            setInstitution(event.target.value);
-            clear('institution');
+            changeDetail('institution', event.target.value);
           }}
           {...errorOf('institution')}
         />
@@ -153,10 +166,22 @@ export function AccountModal({ spaceId, account, onClose, onChanged }: AccountMo
           maxLength={4}
           autoComplete="off"
           onChange={(event) => {
-            setLastFour(event.target.value);
-            clear('lastFour');
+            changeDetail('lastFour', event.target.value);
           }}
           {...errorOf('lastFour')}
+        />
+        <TextField
+          label="Name"
+          hint="Made from the details above until you change it."
+          value={name}
+          maxLength={ACCOUNT_NAME_MAX}
+          autoComplete="off"
+          onChange={(event) => {
+            setName(event.target.value);
+            setNameTyped(true);
+            clear('name');
+          }}
+          {...errorOf('name')}
         />
         {account && !account.archived && !confirmingDelete ? (
           <p className="text-sm text-ink-2">
