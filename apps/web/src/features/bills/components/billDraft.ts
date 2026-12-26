@@ -28,6 +28,8 @@ export interface BillDraft {
   lastDue: CalendarDate | null;
   categoryId: string;
   autopay: 'no' | 'yes';
+  /** The account that usually pays it, or '' for none. Only a personal bill has one. */
+  defaultAccountId: string;
   url: string;
   notes: string;
   logoId: string | null;
@@ -46,6 +48,7 @@ const STEP_OF_FIELD: Record<string, number> = {
   'schedule.every': 1,
   merchant: 2,
   categoryId: 2,
+  defaultAccountId: 2,
   url: 2,
   notes: 2,
   logoId: 2,
@@ -67,6 +70,7 @@ const ERROR_KEY: Record<keyof BillDraft, string> = {
   lastDue: 'schedule.lastDue',
   categoryId: 'categoryId',
   autopay: 'autopay',
+  defaultAccountId: 'defaultAccountId',
   url: 'url',
   notes: 'notes',
   logoId: 'logoId',
@@ -94,6 +98,7 @@ export function draftOf(bill: Bill | null): BillDraft {
       : null) as CalendarDate | null,
     categoryId: bill?.categoryId ?? '',
     autopay: bill?.autopay ? 'yes' : 'no',
+    defaultAccountId: bill?.defaultAccountId ?? '',
     url: bill?.url ?? '',
     notes: bill?.notes ?? '',
     logoId: bill?.logoId ?? null,
@@ -151,6 +156,8 @@ export function inputOf(draft: BillDraft): BillInput | null {
     url: draft.url.trim() || null,
     notes: draft.notes.trim() || null,
     logoId: draft.logoId,
+    // An account is its owner's, so a household bill has none.
+    defaultAccountId: draft.owner === 'personal' ? draft.defaultAccountId || null : null,
   };
 }
 
