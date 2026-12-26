@@ -44,9 +44,10 @@ bills on v2 and v1 can be retired. Running those bills for a month is also the e
 - Given a v1 bill whose name matches one already in v2, then it's marked as a likely duplicate and left out unless the
   person includes it.
 - Given v1 categories, then each one matches an existing category by name, or is created.
-- Given a v1 bill marked `ownership: household`, and someone in a household, then it imports into the household's
-  space, and a `personal` one into their personal space. Either can be changed in the review. Someone without a
-  household gets them all in their personal space.
+- Given a v1 bill, then it imports as the bill of the person importing. With a household, one marked
+  `ownership: household` has its Household toggle on and a `personal` one has it off, and either can be changed in
+  the review. Someone without a household gets them all unshared. Until Sharing, households don't exist, so every
+  bill imports unshared.
 - Given an import, then it all saves in one transaction, or none of it does, and the activity log records it.
 
 ## Data
