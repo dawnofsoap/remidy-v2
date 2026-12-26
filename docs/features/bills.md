@@ -43,13 +43,19 @@ places that disagreed, so Remidy needs one tested rule that every screen uses.
 - Given any bill, then it shows its owner: "You" for your own, or the owner's name, with "Household" beside it while
   it's shared, such as "Alex · Household".
 - Given someone in a household (with Sharing), when they add or edit a bill, then a Household toggle shares it with
-  the household. It's off by default. Without a household there's no toggle.
+  the household. It's off by default, except for a bill a manager gives to someone else. Without a household there's
+  no toggle.
 - Given a bill that isn't shared, then nobody but its owner ever sees it, including other members of the same
   household.
 - Given a bill, when its owner or one of the household's managers or owners turns the toggle on or off, then the
   household sees the bill with its whole history, or none of it. The bill and its due dates stay where they are,
-  and its owner never changes. Each change is recorded in the owner's space and the household's.
+  and its owner doesn't change. Each change is recorded in the owner's space and the household's.
 - Given a shared bill, then its owner, and the household's managers and owners, can change it.
+- Given a household manager or owner (with Sharing), when they add a bill, then they choose its owner from the
+  household's members, themselves by default. A bill they give to someone else is shared, so they keep sight of it.
+- Given a shared bill, when a household manager or owner gives it to another member, then it moves to that member's
+  personal space with all its due dates and payments, in one transaction, and stays shared. The change is recorded
+  in both personal spaces and the household's. The new owner can unshare it later, like any of their own.
 - Given a bill's category, then it comes from the household's list if the person has a household, or their own if
   not. That holds for personal bills too, so one filter covers everything they see.
 - Given someone who leaves a household (with Sharing), then their bills stop being shared, and household categories
@@ -66,13 +72,13 @@ shared with or null, and the database checks that the owner belongs to it.
 ## API
 Reading covers the caller's own bills and those shared with their household, never one chosen space. Changing goes
 through the bill's space, so the usual role check applies. With Sharing, a household's managers and owners can also
-change its shared bills.
+change its shared bills, add bills for any member, and give shared ones to another member.
 
 | Route | Access | Errors |
 |---|---|---|
 | `GET /api/v1/bills` all the caller's bills | signed-in | |
 | `GET /api/v1/agenda?from&to`: overdue, plus the range, up to 400 days | signed-in | 422 bad range |
-| `POST /api/v1/spaces/:spaceId/bills` in the caller's personal space, with the Household toggle once Sharing arrives | manager | 422, 404 |
+| `POST /api/v1/spaces/:spaceId/bills` in the caller's personal space, or with Sharing the household's, naming the owner | manager | 422, 404 |
 | `PATCH /api/v1/spaces/:spaceId/bills/:billId`, including `archived` | manager | 422, 404 |
 | `DELETE /api/v1/spaces/:spaceId/bills/:billId` | manager | 404, 409 has payments |
 

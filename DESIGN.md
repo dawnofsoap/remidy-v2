@@ -158,9 +158,11 @@ users --< memberships >-- spaces --< bills, accounts, categories, income
 - `memberships(user_id, space_id, role)` is the only source of space roles: `owner`, `manager` or `member`.
 - Client-editable preferences are a strict schema, separate from roles.
 - `users.is_instance_admin` manages the instance and grants no access to bills.
-- **Bills belong to a person.** A bill lives in its owner's personal space, and `bills.household_id` shares it with
-  the owner's household. While it's shared, the household's members see it and its whole history. Otherwise nobody
-  but its owner ever does. Sharing never changes who owns it.
+- **Bills and payment accounts belong to a person.** Each lives in its owner's personal space, and `household_id`
+  shares it with the owner's household. While it's shared, the household's members see it, and for a bill its whole
+  history. Otherwise nobody but its owner ever does. Sharing doesn't change who owns it. A household's managers and
+  owners can give a shared one to another member, which moves it to that member's personal space, with a bill's due
+  dates and payments, in one transaction.
 - The schema allows several shared spaces per user; the app allows one. See "Where things live" in section 8.
 
 ### Bills, occurrences, payments
@@ -274,12 +276,15 @@ The layout is settled: a sidebar on desktop, bottom navigation on phones, and an
 makes you pick one: pages such as the agenda show your own bills and the ones shared with your household together,
 each with its owner. Hiding bills behind a choice is how they get missed.
 
-- **Every bill has an owner**, the person who added it, and every bill shows it: "You" for your own, or the
-  owner's name. That holds without a household too.
-- **A Household toggle shares a bill** once its owner is in a household. It starts off. While it's on, the
+- **Every bill and payment account has an owner**, the person who added it or the member a household manager gave
+  it to, and every one shows it: "You" for your own, or the owner's name. That holds without a household too.
+- **A Household toggle shares a bill or payment account** once its owner is in a household. It starts off. While it's on, the
   household's members see the bill and its whole history and can record payments on it, and the bill shows
   "Household" beside its owner, such as "Alex · Household". Turned off, the household no longer sees any of it.
-  The owner, and the household's managers and owners, can flip it, and ownership never changes.
+  The owner, and the household's managers and owners, can flip it.
+- **Household managers and owners can set things up for others.** They can add bills and payment accounts for any
+  member, and give shared ones to another member. Anything they give to someone else is shared with the household,
+  so they keep sight of it. Its new owner can unshare it later, like anything of their own.
 - **A person belongs to one household at most.** The schema allows more, but one combined view gets confusing with
   several, so the app doesn't offer it.
 - **Shared lists, such as categories, belong to the household** and are used for every bill its members see,
@@ -332,3 +337,4 @@ payments use `source = 'v1_archive'`, have no occurrence, and appear only on a d
 |---|---|---|
 | 1 | Is this always self-hosted, or a possible public service later? | Self-hosted, with spaces ready for more |
 | 2 | ~~How a personal bill uses its household's category~~ | Decided in [the Bills spec](docs/features/bills.md): it points at the household's category, and leaving copies it into your own list |
+| 3 | What other members see when a shared bill's payment account isn't shared | Decide in the Sharing spec; until then, they see that it has an account, but not which |
