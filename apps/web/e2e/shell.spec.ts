@@ -293,45 +293,86 @@ test.describe('first sign-in', () => {
     await saveScreenshot(page, 'first-sign-in');
   });
 
-  test('asks for a new password before anything else, with no violations', async ({ page }) => {
+  const mustChange = { ...signedIn, user: { ...signedIn.user, mustChangePassword: true } };
+
+  test('after signing in with a temporary password, asks only for a new one, twice, with no violations', async ({
+    page,
+  }) => {
+    let signedInNow = false;
     await page.route('**/api/v1/auth/get-session', (route) =>
-      route.fulfill({
-        json: { ...signedIn, user: { ...signedIn.user, mustChangePassword: true } },
-      }),
+      route.fulfill({ json: signedInNow ? mustChange : null }),
     );
+    await page.route('**/api/v1/auth/sign-in/email', (route) => {
+      signedInNow = true;
+      return route.fulfill({ json: { token: 't1' } });
+    });
     await page.goto('/');
+    await page.getByLabel('Email').fill('alex@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('the-temporary-one');
+    await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('heading', { name: 'Choose a password', level: 1 })).toBeVisible();
     await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByLabel('Temporary password')).toHaveCount(0);
 
-    const field = page.getByLabel('New password');
+    const field = page.getByLabel('New password', { exact: true });
+    const again = page.getByLabel('Confirm new password');
     await field.fill('too short');
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByText('This password doesn’t meet every requirement yet.')).toBeVisible();
     await expectNoViolations(page);
     await saveScreenshot(page, 'choose-password');
 
-    let submitted = false;
+    let sent: unknown = null;
     await page.route('**/api/v1/auth/change-password', (route) => {
-      submitted = true;
+      sent = route.request().postDataJSON();
       return route.fulfill({ json: { token: null } });
     });
-    await page.getByLabel('Temporary password').fill('the temporary one');
+    await again.fill('too short');
     await page.getByRole('button', { name: 'Save password' }).click();
     await expect(field).toBeFocused();
-    expect(submitted).toBe(false);
 
     await field.fill('tulip-cactus-river');
-    await expect(field).not.toHaveAttribute('aria-invalid');
+    await again.fill('tulip-cactus-rover');
     await page.getByRole('button', { name: 'Save password' }).click();
-    await expect.poll(() => submitted).toBe(true);
+    await expect(again).toBeFocused();
+    await expect(again).toHaveAttribute('aria-invalid', 'true');
+    await expect(again).toHaveAccessibleDescription(/don’t match/);
+    expect(sent).toBeNull();
+    await expectNoViolations(page);
+
+    await again.fill('tulip-cactus-river');
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await expect
+      .poll(() => sent)
+      .toEqual({
+        currentPassword: 'the-temporary-one',
+        newPassword: 'tulip-cactus-river',
+        revokeOtherSessions: true,
+      });
+  });
+
+  test('asks for the temporary password again after a reload, since it isn’t kept', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/auth/get-session', (route) => route.fulfill({ json: mustChange }));
+    let sent: unknown = null;
+    await page.route('**/api/v1/auth/change-password', (route) => {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ json: { token: null } });
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Choose a password', level: 1 })).toBeVisible();
+    await page.getByLabel('Temporary password').fill('the-temporary-one');
+    await page.getByLabel('New password', { exact: true }).fill('tulip-cactus-river');
+    await page.getByLabel('Confirm new password').fill('tulip-cactus-river');
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await expect
+      .poll(() => sent)
+      .toMatchObject({ currentPassword: 'the-temporary-one', newPassword: 'tulip-cactus-river' });
   });
 
   test('shows a problem from the server beside the new password', async ({ page }) => {
-    await page.route('**/api/v1/auth/get-session', (route) =>
-      route.fulfill({
-        json: { ...signedIn, user: { ...signedIn.user, mustChangePassword: true } },
-      }),
-    );
+    await page.route('**/api/v1/auth/get-session', (route) => route.fulfill({ json: mustChange }));
     await page.route('**/api/v1/auth/change-password', (route) =>
       route.fulfill({
         status: 422,
@@ -346,13 +387,13 @@ test.describe('first sign-in', () => {
       }),
     );
     await page.goto('/');
+    const field = page.getByLabel('New password', { exact: true });
     await page.getByLabel('Temporary password').fill('tulip-cactus-river');
-    await page.getByLabel('New password').fill('tulip-cactus-river');
+    await field.fill('tulip-cactus-river');
+    await page.getByLabel('Confirm new password').fill('tulip-cactus-river');
     await page.getByRole('button', { name: 'Save password' }).click();
-    await expect(page.getByLabel('New password')).toHaveAccessibleDescription(
-      /Choose a different password/,
-    );
-    await expect(page.getByLabel('New password')).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription(/Choose a different password/);
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
     await expectNoViolations(page);
   });
 });

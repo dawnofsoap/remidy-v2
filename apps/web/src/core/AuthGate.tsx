@@ -83,10 +83,13 @@ function SignInPage({
   adminPasswordInConsole,
   passwordReset,
   onForgot,
+  onSignedIn,
 }: {
   adminPasswordInConsole: boolean;
   passwordReset: boolean;
   onForgot: () => void;
+  /** Gets the password just used, in case it was temporary and has to be replaced next. */
+  onSignedIn: (password: string) => void;
 }) {
   const queryClient = useQueryClient();
   const { busy, failure, run } = useFormAction();
@@ -97,6 +100,7 @@ function SignInPage({
     event.preventDefault();
     void run(async () => {
       await signIn(email, password);
+      onSignedIn(password);
       await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
     });
   }
@@ -261,13 +265,30 @@ function ResetPasswordPage() {
   );
 }
 
-/** Replaces a generated password, which has been shown in a console, before anything else. */
-function ChoosePasswordPage() {
+const NOT_MATCHING = 'These passwords don’t match.';
+
+/**
+ * Replaces a generated password, which has been shown in a console, before anything else. Right
+ * after signing in with it, it isn't asked for again; it's only kept in memory, so after a reload
+ * it is.
+ */
+function ChoosePasswordPage({
+  email,
+  temporaryPassword,
+  onChosen,
+}: {
+  email: string;
+  temporaryPassword: string | null;
+  onChosen: () => void;
+}) {
   const queryClient = useQueryClient();
   const { busy, failure, run } = useFormAction();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [mismatch, setMismatch] = useState(false);
   const newPasswordRef = useRef<HTMLInputElement>(null);
+  const againRef = useRef<HTMLInputElement>(null);
   const newPasswordError = failure?.fields.newPassword;
 
   function submit(event: SyntheticEvent) {
@@ -276,8 +297,14 @@ function ChoosePasswordPage() {
       newPasswordRef.current?.focus();
       return;
     }
+    if (again !== next) {
+      setMismatch(true);
+      againRef.current?.focus();
+      return;
+    }
     void run(async () => {
-      await changePassword(current, next);
+      await changePassword(temporaryPassword ?? current, next);
+      onChosen();
       await adoptBrowserTimeZone();
       await queryClient.invalidateQueries();
     });
@@ -290,16 +317,20 @@ function ChoosePasswordPage() {
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
         <FormError failure={failure} />
-        <TextField
-          label="Temporary password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={current}
-          onChange={(event) => {
-            setCurrent(event.target.value);
-          }}
-        />
+        {/* Tells password managers whose password this is, so they save the new one for it. */}
+        <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
+        {temporaryPassword === null ? (
+          <TextField
+            label="Temporary password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={current}
+            onChange={(event) => {
+              setCurrent(event.target.value);
+            }}
+          />
+        ) : null}
         <NewPasswordField
           ref={newPasswordRef}
           label="New password"
@@ -309,6 +340,19 @@ function ChoosePasswordPage() {
             setNext(event.target.value);
           }}
           {...(newPasswordError ? { error: newPasswordError } : {})}
+        />
+        <TextField
+          ref={againRef}
+          label="Confirm new password"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={again}
+          onChange={(event) => {
+            setAgain(event.target.value);
+            setMismatch(false);
+          }}
+          {...(mismatch ? { error: NOT_MATCHING } : {})}
         />
         <Button type="submit" busy={busy}>
           Save password
@@ -321,12 +365,18 @@ function ChoosePasswordPage() {
 /** Shows sign-in until someone is signed in with a password of their own, and then the app. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const [forgot, setForgot] = useState(false);
+  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
   const options = useQuery({
     queryKey: SIGN_IN_OPTIONS_QUERY_KEY,
     queryFn: fetchSignInOptions,
     retry: false,
   });
   const session = useQuery({ queryKey: SESSION_QUERY_KEY, queryFn: fetchSession, retry: false });
+  const mustChangePassword = session.data?.user.mustChangePassword ?? false;
+  // A password of the person's own isn't held on to.
+  useEffect(() => {
+    if (session.data && !mustChangePassword) setTemporaryPassword(null);
+  }, [session.data, mustChangePassword]);
 
   if (window.location.pathname === '/reset-password') return <ResetPasswordPage />;
   if (options.isPending || session.isPending) {
@@ -360,9 +410,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
         onForgot={() => {
           setForgot(true);
         }}
+        onSignedIn={setTemporaryPassword}
       />
     );
   }
-  if (session.data.user.mustChangePassword) return <ChoosePasswordPage />;
+  if (session.data.user.mustChangePassword) {
+    return (
+      <ChoosePasswordPage
+        email={session.data.user.email}
+        temporaryPassword={temporaryPassword}
+        onChosen={() => {
+          setTemporaryPassword(null);
+        }}
+      />
+    );
+  }
   return children;
 }
