@@ -5,10 +5,10 @@ stability decides when a milestone is finished.
 
 ## Where we are
 
-**Milestones 4 and 4.5 are built; milestone 5, importing bills from v1, is next, and its spec is approved.** `v0.1.0-alpha.1` was released on
-2026-11-08. The owner's real bills move to v2 by importing them from v1, so the real-bills exit tests of milestones 3
-and 4, and the month of running them, wait until milestone 5's import has run. Until then those milestones stay
-open, and a bug found when the real bills arrive is fixed before milestone 6 starts.
+**Milestone 5 is done, and milestone 5.5, payment accounts, is being built.** The owner's v1 bills were imported in
+late November 2026, and the real-bills month of milestones 3 and 4 is under way, since early December on the owner's
+own copy and from 2026-12-26 on the hosted alpha. Those milestones stay open until the month ends, and a bug found in
+it is fixed before milestone 6 starts. The latest release is `v0.1.0-alpha.2`.
 
 Update this when a milestone changes state.
 

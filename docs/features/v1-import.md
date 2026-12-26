@@ -1,6 +1,6 @@
 # Feature: Importing bills from v1
 
-**Status:** Building
+**Status:** Done
 **Issue:** #108; milestone 5
 
 ## Problem
