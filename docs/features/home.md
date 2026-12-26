@@ -45,7 +45,8 @@ should get that polish, using data v2 already has, and be about this month only.
 - Given bills due after this month, then Home doesn't list them, except in Due in the next 7 days, which can run into
   the next month so a bill due in two days is never hidden.
 - Given an overdue bill from an earlier month, then it's still in the overdue card, since it still needs paying.
-- Given a household, then shared and personal bills both show, each marked as now, and only bills the person can see.
+- Given a household, then the person's own bills and those shared with the household both show, each with its owner,
+  and only bills the person can see.
 - Given a phone, then the cards stack in this order: overdue, figures in two columns, this month's bills. The small calendar stays off phones, where the Calendar page is a tab away.
 - Given any width from a phone to 3840 pixels, then the cards fill the width, with more columns on wider screens.
 

@@ -39,8 +39,8 @@ its history couldn't be trusted.
 - Given a payment, when it's voided with a reason, then it stays in the history marked void with who and why, and no
   longer counts. Payments are never edited or deleted. A correction is a void and a new payment.
 - Given a due date that won't be charged, when it's skipped, then it isn't overdue or owed, and it can be un-skipped.
-- Given a household, then any member can record, void and skip payments on shared bills. Changing the bill itself still
-  needs a manager or owner. Payments record who made them.
+- Given a household, then any member can record, void and skip payments on bills shared with it. Changing the bill
+  itself needs its owner, or one of the household's managers or owners. Payments record who made them.
 - Given a bill with payments, then it can't be deleted, only archived. Editing it never changes past due dates or their
   payments.
 - Given totals, then "due" counts by due date, "paid" counts non-voided payments by the date paid, and every screen uses

@@ -158,14 +158,18 @@ users --< memberships >-- spaces --< bills, accounts, categories, income
 - `memberships(user_id, space_id, role)` is the only source of space roles: `owner`, `manager` or `member`.
 - Client-editable preferences are a strict schema, separate from roles.
 - `users.is_instance_admin` manages the instance and grants no access to bills.
-- A private bill is a bill in the personal space.
+- **Bills belong to a person.** A bill lives in its owner's personal space, and `bills.household_id` shares it with
+  the owner's household. While it's shared, the household's members see it and its whole history. Otherwise nobody
+  but its owner ever does. Sharing never changes who owns it.
 - The schema allows several shared spaces per user; the app allows one. See "Where things live" in section 8.
 
 ### Bills, occurrences, payments
 
 ```sql
 bills (
-  id uuid PRIMARY KEY, space_id uuid NOT NULL,
+  id uuid PRIMARY KEY,
+  space_id uuid NOT NULL,          -- the owner's personal space
+  household_id uuid,               -- the household it's shared with, or null
   name text NOT NULL, category_id uuid, default_account_id uuid, assignee_id uuid,
   expected_cents bigint NOT NULL, is_variable boolean NOT NULL,
   rule jsonb NOT NULL,     -- {"freq":"month","interval":1,"anchor":"2026-01-31"}
@@ -267,16 +271,20 @@ The layout is settled: a sidebar on desktop, bottom navigation on phones, and an
 ### Where things live
 
 **One view of everything you're responsible for.** Spaces decide who owns and can see something, but the app never
-makes you pick one: pages such as the agenda show your personal bills and your household's shared bills together,
-each marked as personal or shared. Hiding bills behind a choice is how they get missed.
+makes you pick one: pages such as the agenda show your own bills and the ones shared with your household together,
+each with its owner. Hiding bills behind a choice is how they get missed.
 
-- **A bill is personal or shared**, chosen when it's created. Personal means your personal space, and shared means
-  your household. Other members see the shared bills, and never your personal ones.
+- **Every bill has an owner**, the person who added it, and every bill shows it: "You" for your own, or the
+  owner's name. That holds without a household too.
+- **A Household toggle shares a bill** once its owner is in a household. It starts off. While it's on, the
+  household's members see the bill and its whole history and can record payments on it, and the bill shows
+  "Household" beside its owner, such as "Alex · Household". Turned off, the household no longer sees any of it.
+  The owner, and the household's managers and owners, can flip it, and ownership never changes.
 - **A person belongs to one household at most.** The schema allows more, but one combined view gets confusing with
   several, so the app doesn't offer it.
 - **Shared lists, such as categories, belong to the household** and are used for every bill its members see,
-  personal or shared, so filters work across everything. Someone without a household has their own. Members can
-  see the household's category names, but never another member's personal bills.
+  shared or not, so filters work across everything. Someone without a household has their own. Members can
+  see the household's category names, but never a bill that isn't shared with them.
 - **Main pages** such as Home and Bills are in the sidebar on desktop, and in the tab bar on phones.
 - **Three settings areas**, each with its own address and sections:
 

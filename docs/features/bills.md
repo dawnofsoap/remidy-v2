@@ -8,7 +8,8 @@ People need to see what's due and when, without working out dates themselves. v1
 places that disagreed, so Remidy needs one tested rule that every screen uses.
 
 ## In scope
-- Bills: name, expected amount or "varies", schedule, category, personal or shared, auto-pay flag, link, notes
+- Bills: name, expected amount or "varies", schedule, category, owner, auto-pay flag, link, notes, and, with Sharing, a
+  Household toggle
 - Schedules: once, or every N weeks, months or years from a first due date, with an optional last date
 - Occurrences: each due date, generated 13 months ahead and kept for history
 - The agenda on Home: overdue, what's left this month, and what's coming after
@@ -39,40 +40,45 @@ places that disagreed, so Remidy needs one tested rule that every screen uses.
   the database refuses, and it can only be archived, which stops new occurrences but keeps the past.
 - Given a category that bills use, then it can't be deleted, only archived.
 - Given a variable bill, then its expected amount is optional and shown as "varies".
-- Given someone in a household, when they add a bill, then they choose personal or shared, and personal is the
-  default. Without a household there's no choice.
-- Given a personal bill, then nobody else ever sees it, including other members of the same household.
-- Given a bill in the wrong place, or one made before joining a household, when a manager moves it between their
-  personal space and their household, then its past and future due dates go with it, so the household gains or loses
-  sight of its history. A category the new place can't use becomes the household's one with the same name, or none.
-  The move is recorded in both spaces.
+- Given any bill, then it shows its owner: "You" for your own, or the owner's name, with "Household" beside it while
+  it's shared, such as "Alex · Household".
+- Given someone in a household (with Sharing), when they add or edit a bill, then a Household toggle shares it with
+  the household. It's off by default. Without a household there's no toggle.
+- Given a bill that isn't shared, then nobody but its owner ever sees it, including other members of the same
+  household.
+- Given a bill, when its owner or one of the household's managers or owners turns the toggle on or off, then the
+  household sees the bill with its whole history, or none of it. The bill and its due dates stay where they are,
+  and its owner never changes. Each change is recorded in the owner's space and the household's.
+- Given a shared bill, then its owner, and the household's managers and owners, can change it.
 - Given a bill's category, then it comes from the household's list if the person has a household, or their own if
   not. That holds for personal bills too, so one filter covers everything they see.
-- Given someone who leaves a household (with Sharing), then household categories their personal bills use are
-  copied into their own list, and the bills point at the copies.
+- Given someone who leaves a household (with Sharing), then their bills stop being shared, and household categories
+  their bills use are copied into their own list, and the bills point at the copies.
 - Every create, edit, archive and delete is recorded in the activity log.
 
 ## Data
 Tables `bill` and `bill_occurrence`, as in `DESIGN.md` section 6. `bill.category_id` may point at a category in
 the household that owns the person's lists, which resolves open decision 2. The database checks that the category
 belongs to the bill's space, or to a household its owner belongs to. A unique `(bill_id, due_on)` keeps generation
-safe to repeat. No released data changes.
+safe to repeat. `bill.space_id` is the owner's personal space. Sharing adds `bill.household_id`, the household it's
+shared with or null, and the database checks that the owner belongs to it.
 
 ## API
-Reading covers every space the caller belongs to, never one chosen space. Changing goes through the bill's
-space, so the usual role check applies.
+Reading covers the caller's own bills and those shared with their household, never one chosen space. Changing goes
+through the bill's space, so the usual role check applies. With Sharing, a household's managers and owners can also
+change its shared bills.
 
 | Route | Access | Errors |
 |---|---|---|
 | `GET /api/v1/bills` all the caller's bills | signed-in | |
 | `GET /api/v1/agenda?from&to`: overdue, plus the range, up to 400 days | signed-in | 422 bad range |
-| `POST /api/v1/spaces/:spaceId/bills` personal or household | manager | 422, 404 |
+| `POST /api/v1/spaces/:spaceId/bills` in the caller's personal space, with the Household toggle once Sharing arrives | manager | 422, 404 |
 | `PATCH /api/v1/spaces/:spaceId/bills/:billId`, including `archived` | manager | 422, 404 |
 | `DELETE /api/v1/spaces/:spaceId/bills/:billId` | manager | 404, 409 has payments |
 
 ## Screens
 - **Home** becomes the agenda: Overdue, then the rest of this month, then later months, each row showing the bill,
-  amount, due date, and Personal or Shared. States: loading, an empty first-run state that offers to add a bill,
+  amount, due date, and its owner, with Household while it's shared. States: loading, an empty first-run state that offers to add a bill,
   and error.
 - **Bills** in the main navigation: every bill with its schedule in words, such as "Monthly on the 31st", and an Add
   button. One form for adding and editing, using the date and money fields, as a bottom sheet on phones.
@@ -91,7 +97,7 @@ Spaces, categories, the activity log, the job runner, and `domain` dates and mon
 
 ## Done when
 - [ ] Every rule under Behavior has a test, with property tests for schedules
-- [ ] Wrong-space and wrong-role requests are rejected, with tests, including another member's personal bill
+- [ ] Wrong-space and wrong-role requests are rejected, with tests, including another member's bill that isn't shared
 - [ ] One end-to-end test covers adding a bill and seeing it on the agenda, at desktop and phone sizes
 - [ ] Docs updated
 - [ ] Your real bills show the correct due dates, which is milestone 3's exit test
