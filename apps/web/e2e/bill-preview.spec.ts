@@ -17,6 +17,7 @@ const rent = {
   url: 'https://maple.example/portal',
   notes: 'Paid through the tenant portal.',
   logoId: null,
+  defaultAccountId: null,
   archived: false,
 };
 

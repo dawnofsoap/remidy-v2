@@ -8,3 +8,6 @@ export const accounts = defineFeature({
   flagged: true,
   routes: accountRoutes,
 });
+
+// For Bills: the account a bill or payment uses must be one its owner can choose.
+export { checkAccountChoice, stillUsable } from './repo.ts';

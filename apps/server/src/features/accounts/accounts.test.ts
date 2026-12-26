@@ -1,5 +1,5 @@
 import type { AccountResponse } from '@remidy/contracts';
-import { activityLog, membership, paymentAccount, space, user } from '@remidy/db';
+import { activityLog, bill, membership, paymentAccount, space, user } from '@remidy/db';
 import { startTestDatabase, type TestDatabase } from '@remidy/db/testing';
 import { and, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -73,7 +73,9 @@ afterAll(async () => {
 
 beforeEach(async () => {
   const { orm } = test.database;
-  await orm.execute(sql`truncate activity_log, payment_account, membership, space, "user" cascade`);
+  await orm.execute(
+    sql`truncate activity_log, bill, payment_account, membership, space, "user" cascade`,
+  );
   for (const name of ['alice', 'bob']) {
     await orm.insert(user).values({ id: name, name, email: `${name}@example.com` });
   }
@@ -216,6 +218,20 @@ describe('changing an account', () => {
 });
 
 describe('deleting an account', () => {
+  it('refuses one a bill uses, and asks to archive it instead', async () => {
+    const account = await created({ name: 'Visa' });
+    await test.database.orm.insert(bill).values({
+      spaceId,
+      name: 'Rent',
+      schedule: { kind: 'once', firstDue: '2026-01-01' },
+      defaultAccountId: account.id,
+    });
+    const response = await call('DELETE', `${base()}/${account.id}`);
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({ error: { code: 'in_use' } });
+    expect(await list()).toHaveLength(1);
+  });
+
   it('removes one nothing uses, and records it', async () => {
     const account = await created({ name: 'Visa', lastFour: '1234' });
     expect((await call('DELETE', `${base()}/${account.id}`)).statusCode).toBe(204);

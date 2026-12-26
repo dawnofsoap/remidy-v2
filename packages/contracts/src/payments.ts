@@ -23,6 +23,8 @@ export const recordPaymentRequest = z.object({
     .max(MAX_CENTS, 'That amount is too large.'),
   confirmation: optionalText(100, 'confirmation number'),
   notes: optionalText(PAYMENT_NOTES_MAX, 'notes'),
+  /** Left out, it's the bill's default account. Null records no account. */
+  accountId: z.uuid('That isn’t a valid account.').nullable().optional(),
 });
 
 export const voidPaymentRequest = z.object({
@@ -46,6 +48,7 @@ export const paymentResponse = z.object({
   source: z.enum(['manual', 'autopay', 'v1_archive']),
   /** Who recorded it, or null when it was Remidy itself, such as auto-pay. */
   paidByName: z.string().nullable(),
+  accountId: z.string().nullable(),
   confirmation: z.string().nullable(),
   notes: z.string().nullable(),
   voided: z.boolean(),

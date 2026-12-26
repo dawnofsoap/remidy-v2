@@ -274,6 +274,10 @@ export const bill = pgTable(
     notes: text('notes'),
     /** Shown beside the bill. Only for display, so the past never depends on it. */
     logoId: uuid('logo_id').references(() => logo.id, { onDelete: 'set null' }),
+    /** The account that usually pays it, which new payments start from. */
+    defaultAccountId: uuid('default_account_id').references(() => paymentAccount.id, {
+      onDelete: 'restrict',
+    }),
     /** Set when archived: no new due dates, but the past is kept. */
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     ...timestamps,
@@ -282,6 +286,7 @@ export const bill = pgTable(
     index('bill_space_id_idx').on(table.spaceId),
     // So finding logos no bill uses is quick.
     index('bill_logo_id_idx').on(table.logoId),
+    index('bill_default_account_id_idx').on(table.defaultAccountId),
   ],
 );
 
@@ -342,6 +347,7 @@ export const payment = pgTable(
     amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
     /** Not a foreign key, so the record survives its author's account. Null means Remidy itself. */
     paidBy: text('paid_by'),
+    accountId: uuid('account_id').references(() => paymentAccount.id, { onDelete: 'restrict' }),
     source: text('source', { enum: ['manual', 'autopay', 'v1_archive'] }).notNull(),
     confirmation: text('confirmation'),
     notes: text('notes'),
@@ -352,6 +358,7 @@ export const payment = pgTable(
   },
   (table) => [
     index('payment_occurrence_id_idx').on(table.occurrenceId),
+    index('payment_account_id_idx').on(table.accountId),
     index('payment_space_id_paid_on_idx').on(table.spaceId, table.paidOn),
     uniqueIndex('one_autopay_per_occurrence')
       .on(table.occurrenceId)

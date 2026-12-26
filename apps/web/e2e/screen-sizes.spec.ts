@@ -45,6 +45,7 @@ const bill = (index: number) => ({
   url: null,
   notes: null,
   logoId: null,
+  defaultAccountId: null,
   archived: false,
 });
 

@@ -68,6 +68,8 @@ const billFields = {
     .nullable(),
   /** Optional, so older copies of the app that don't send it keep working. */
   logoId: z.uuid('That isn’t a valid logo.').nullable().optional(),
+  /** The account that usually pays it. Optional, like the logo, for older copies of the app. */
+  defaultAccountId: z.uuid('That isn’t a valid account.').nullable().optional(),
 };
 
 const needsAmount = (bill: {
@@ -108,6 +110,7 @@ export const billResponse = z.object({
   url: z.string().nullable(),
   notes: z.string().nullable(),
   logoId: z.string().nullable(),
+  defaultAccountId: z.string().nullable(),
   archived: z.boolean(),
 });
 export type BillResponse = z.infer<typeof billResponse>;
