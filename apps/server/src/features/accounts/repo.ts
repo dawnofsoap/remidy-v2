@@ -1,6 +1,6 @@
 import type { AccountResponse } from '@remidy/contracts';
 import { membership, paymentAccount, type Orm, type Transaction } from '@remidy/db';
-import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { recordActivity } from '../../core/activity.ts';
 import { AppError } from '../../core/errors.ts';
 
@@ -179,4 +179,36 @@ export function deleteAccount(
       });
     }),
   );
+}
+
+/**
+ * Checks an account can be chosen for a bill or payment in the space: one of its owner's, and not
+ * archived. Another space's reads as missing, so its existence isn't revealed.
+ */
+export async function checkAccountChoice(
+  orm: Orm | Transaction,
+  spaceId: string,
+  accountId: string,
+  path: string,
+): Promise<void> {
+  const [found] = await orm
+    .select({ archivedAt: paymentAccount.archivedAt })
+    .from(paymentAccount)
+    .where(and(eq(paymentAccount.id, accountId), eq(paymentAccount.spaceId, spaceId)));
+  const refuse = (message: string) => new AppError(422, 'invalid', message, [{ path, message }]);
+  if (!found) throw refuse('Choose one of your accounts.');
+  if (found.archivedAt) throw refuse('That account is archived. Choose another.');
+}
+
+/** The account, if it can still be used, for a payment starting from its bill's default. */
+export async function stillUsable(
+  orm: Orm | Transaction,
+  accountId: string | null,
+): Promise<string | null> {
+  if (!accountId) return null;
+  const [found] = await orm
+    .select({ id: paymentAccount.id })
+    .from(paymentAccount)
+    .where(and(eq(paymentAccount.id, accountId), isNull(paymentAccount.archivedAt)));
+  return found?.id ?? null;
 }

@@ -21,6 +21,7 @@ import { and, asc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import { recordActivity } from '../../core/activity.ts';
 import { AppError, isStillUsed } from '../../core/errors.ts';
 import { roleAtLeast } from '../../core/spaces.ts';
+import { checkAccountChoice } from '../accounts/index.ts';
 import { logoExists } from '../logos/index.ts';
 import { firstDueDates, futureDueDates } from './occurrences.ts';
 
@@ -112,6 +113,7 @@ export interface BillFields {
   url: string | null;
   notes: string | null;
   logoId?: string | null | undefined;
+  defaultAccountId?: string | null | undefined;
 }
 
 /** Checks the dates are real days and the schedule makes sense, for an answer the person can use. */
@@ -181,6 +183,7 @@ const columns = {
   url: bill.url,
   notes: bill.notes,
   logoId: bill.logoId,
+  defaultAccountId: bill.defaultAccountId,
   archived: isNotNull(bill.archivedAt).mapWith(Boolean),
 };
 
@@ -226,6 +229,7 @@ const recordable = (row: BillResponse) => ({
   isVariable: row.isVariable,
   schedule: describeSchedule(row.schedule as Schedule),
   categoryId: row.categoryId,
+  defaultAccountId: row.defaultAccountId,
   autopay: row.autopay,
   archived: row.archived,
 });
@@ -252,6 +256,9 @@ export function createBill(
     const schedule = toSchedule(fields.schedule);
     if (fields.categoryId) await checkCategory(transaction, userId, fields.categoryId);
     if (fields.logoId) await checkLogo(transaction, fields.logoId);
+    if (fields.defaultAccountId) {
+      await checkAccountChoice(transaction, spaceId, fields.defaultAccountId, 'defaultAccountId');
+    }
     const [created] = await transaction
       .insert(bill)
       .values({
@@ -318,6 +325,9 @@ export function updateBill(
     }
     if (changes.logoId && changes.logoId !== before.logoId) {
       await checkLogo(transaction, changes.logoId);
+    }
+    if (changes.defaultAccountId && changes.defaultAccountId !== before.defaultAccountId) {
+      await checkAccountChoice(transaction, spaceId, changes.defaultAccountId, 'defaultAccountId');
     }
 
     const { archived, ...fields } = changes;
@@ -446,7 +456,8 @@ export function moveBill(
 
     await transaction
       .update(bill)
-      .set({ spaceId: toSpaceId, categoryId, updatedAt: sql`now()` })
+      // An account is its owner's, so it doesn't go with the bill.
+      .set({ spaceId: toSpaceId, categoryId, defaultAccountId: null, updatedAt: sql`now()` })
       .where(and(eq(bill.id, billId), eq(bill.spaceId, fromSpaceId)));
     await transaction
       .update(billOccurrence)

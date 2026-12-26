@@ -12,6 +12,7 @@ import {
 import { aliasedTable, and, asc, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { recordActivity } from '../../core/activity.ts';
 import { AppError } from '../../core/errors.ts';
+import { checkAccountChoice, stillUsable } from '../accounts/index.ts';
 
 const DUE_NOT_FOUND = new AppError(404, 'not_found', 'That due date wasn’t found.');
 const PAYMENT_NOT_FOUND = new AppError(404, 'not_found', 'That payment wasn’t found.');
@@ -92,6 +93,7 @@ function paymentsWhere(orm: Orm | Transaction, where: ReturnType<typeof and>) {
       amountCents: payment.amountCents,
       source: payment.source,
       paidByName: payer.name,
+      accountId: payment.accountId,
       confirmation: payment.confirmation,
       notes: payment.notes,
       voided: sql<boolean>`${payment.voidedAt} is not null`.mapWith(Boolean),
@@ -110,6 +112,17 @@ export interface PaymentInput {
   amountCents: number;
   confirmation: string | null;
   notes: string | null;
+  /** Left out, it's the bill's default account, if that can still be used. Null is none. */
+  accountId?: string | null | undefined;
+}
+
+/** The bill's default account, if it can still be used, which a payment starts from. */
+async function defaultAccountOf(transaction: Transaction, billId: string) {
+  const [row] = await transaction
+    .select({ accountId: bill.defaultAccountId })
+    .from(bill)
+    .where(eq(bill.id, billId));
+  return stillUsable(transaction, row?.accountId ?? null);
 }
 
 export function recordPayment(
@@ -129,9 +142,23 @@ export function recordPayment(
     if (due.state === 'skipped') {
       throw new AppError(409, 'skipped', 'This due date was skipped. Un-skip it to pay it.');
     }
+    if (input.accountId)
+      await checkAccountChoice(transaction, spaceId, input.accountId, 'accountId');
+    const accountId =
+      input.accountId === undefined
+        ? await defaultAccountOf(transaction, due.billId)
+        : input.accountId;
     const [created] = await transaction
       .insert(payment)
-      .values({ ...input, paidOn, occurrenceId, spaceId, paidBy: userId, source: 'manual' })
+      .values({
+        ...input,
+        accountId,
+        paidOn,
+        occurrenceId,
+        spaceId,
+        paidBy: userId,
+        source: 'manual',
+      })
       .returning({ id: payment.id });
     if (!created) throw new Error('The payment was not recorded.');
     await resettle(transaction, due, false);
@@ -306,6 +333,7 @@ export async function recordAutopay(orm: Orm): Promise<number> {
           paidOn: row.dueOn,
           amountCents: row.expectedCents ?? 0,
           paidBy: null,
+          accountId: await defaultAccountOf(transaction, row.billId),
           source: 'autopay',
         })
         .onConflictDoNothing()
